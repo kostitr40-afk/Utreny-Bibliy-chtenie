@@ -529,4 +529,25 @@ object WorshipAudioApi {
             runCatching { partFile.delete() }
         }
     }
+
+    private val probeClient = OkHttpClient.Builder()
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .readTimeout(4, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .build()
+
+    suspend fun probeStationHealth(url: String): Boolean = withContext(Dispatchers.IO) {
+        if (!url.startsWith("http")) return@withContext false
+        runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "MorningBible/3.0")
+                .header("Range", "bytes=0-1024")
+                .get()
+                .build()
+            probeClient.newCall(req).execute().use { resp ->
+                resp.code in 200..399
+            }
+        }.getOrDefault(false)
+    }
 }

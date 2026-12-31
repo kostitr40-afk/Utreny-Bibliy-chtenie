@@ -49,8 +49,10 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
@@ -112,6 +114,9 @@ fun WorshipMusicScreen(
     localFolderTracks: List<WorshipTrackItem>,
     savedTracks: List<WorshipTrackItem>,
     downloadingTrackIds: Set<String>,
+    favoriteStationIds: Set<String> = emptySet(),
+    stationHealth: Map<String, Boolean> = emptyMap(),
+    isCheckingStations: Boolean = false,
     onSetMusicMode: (WorshipMusicMode) -> Unit,
     onLocalAudioPicked: (Uri, isFallback: Boolean) -> Unit,
     onLocalFolderPicked: (Uri) -> Unit,
@@ -119,6 +124,8 @@ fun WorshipMusicScreen(
     onSearchWorship: (keywords: String, language: String, style: String, vocalMode: WorshipVocalMode, autoPlay: Boolean) -> Unit,
     onPlayTrackItem: (WorshipTrackItem, List<WorshipTrackItem>, Int) -> Unit,
     onToggleSaveTrack: (WorshipTrackItem) -> Unit,
+    onToggleFavoriteStation: (String) -> Unit = {},
+    onCheckStations: () -> Unit = {},
     onDownloadTrack: (WorshipTrackItem) -> Unit,
     onRemoveSavedTrack: (WorshipTrackItem) -> Unit,
     onPlayConfigured: () -> Unit,
@@ -506,17 +513,20 @@ fun WorshipMusicScreen(
                     SegmentedButton(
                         selected = preferences.musicMode == WorshipMusicMode.LOCAL_FILE,
                         onClick = { onSetMusicMode(WorshipMusicMode.LOCAL_FILE) },
-                        shape = SegmentedButtonDefaults.itemShape(0, 3)
+                        shape = SegmentedButtonDefaults.itemShape(0, 3),
+                        modifier = Modifier.testTag("mode_files_button")
                     ) { Text(s.modeFiles, maxLines = 1) }
                     SegmentedButton(
                         selected = preferences.musicMode == WorshipMusicMode.SAVED_URL,
                         onClick = { onSetMusicMode(WorshipMusicMode.SAVED_URL) },
-                        shape = SegmentedButtonDefaults.itemShape(1, 3)
+                        shape = SegmentedButtonDefaults.itemShape(1, 3),
+                        modifier = Modifier.testTag("mode_radio_button")
                     ) { Text(s.modeRadio, maxLines = 1) }
                     SegmentedButton(
                         selected = preferences.musicMode == WorshipMusicMode.AUTO_SEARCH,
                         onClick = { onSetMusicMode(WorshipMusicMode.AUTO_SEARCH) },
-                        shape = SegmentedButtonDefaults.itemShape(2, 3)
+                        shape = SegmentedButtonDefaults.itemShape(2, 3),
+                        modifier = Modifier.testTag("mode_search_button")
                     ) { Text(s.modeSearch, maxLines = 1) }
                 }
                 Text(
@@ -721,16 +731,68 @@ fun WorshipMusicScreen(
                     }
                 }
             }
-            itemsIndexed(WorshipAudioApi.curatedPresets, key = { _, it -> it.id }) { idx, preset ->
+            item(key = "radio_health_bar") {
+                val checkedCount = stationHealth.size
+                val onlineCount = stationHealth.values.count { it }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (checkedCount > 0) {
+                            if (s.langCode == "uk") "Онлайн: $onlineCount / $checkedCount" else "Онлайн: $onlineCount / $checkedCount"
+                        } else {
+                            if (s.langCode == "uk") "Перевірені станції (${WorshipAudioApi.curatedPresets.size})"
+                            else "Проверенные станции (${WorshipAudioApi.curatedPresets.size})"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (checkedCount > 0 && onlineCount > 0) tokens.statusReady else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    SacredCompactButton(
+                        text = if (isCheckingStations) {
+                            if (s.langCode == "uk") "Перевірка…" else "Проверка…"
+                        } else {
+                            if (s.langCode == "uk") "Перевірити" else "Проверить"
+                        },
+                        icon = Icons.Default.Refresh,
+                        style = CompactButtonStyle.OUTLINED,
+                        enabled = !isCheckingStations,
+                        visualHeight = 32.dp,
+                        onClick = onCheckStations,
+                        testTag = "check_radio_stations_button"
+                    )
+                }
+            }
+            val sortedPresets = WorshipAudioApi.curatedPresets.sortedWith(
+                compareByDescending<WorshipTrackItem> { it.id in favoriteStationIds }
+                    .thenByDescending { stationHealth[it.id] == true }
+                    .thenBy { stationHealth[it.id] == false }
+            )
+            val favPresets = sortedPresets.filter { it.id in favoriteStationIds }
+            if (favPresets.isNotEmpty()) {
+                item(key = "radio_favorites_header") {
+                    Text(
+                        text = if (s.langCode == "uk") "Обране (${favPresets.size})" else "Избранное (${favPresets.size})",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = tokens.sacredGold,
+                        modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                    )
+                }
+            }
+            itemsIndexed(sortedPresets, key = { _, it -> it.id }) { idx, preset ->
                 TrackListRow(
                     track = preset,
                     isSaved = preset.id in savedKeys || preset.url in savedKeys,
+                    isFavorite = preset.id in favoriteStationIds,
+                    healthStatus = stationHealth[preset.id],
                     onClick = {
                         streamUrlInput = preset.url
                         streamTitleInput = preset.title
                         onSaveStream(preset.url, preset.title)
-                        onPlayTrackItem(preset, WorshipAudioApi.curatedPresets, idx)
+                        onPlayTrackItem(preset, sortedPresets, idx)
                     },
+                    onToggleFavorite = { onToggleFavoriteStation(preset.id) },
                     onToggleSave = { onToggleSaveTrack(preset) }
                 )
             }
@@ -1002,10 +1064,13 @@ private fun WorshipBigQuickButton(
 private fun TrackListRow(
     track: WorshipTrackItem,
     isSaved: Boolean = false,
+    isFavorite: Boolean = false,
+    healthStatus: Boolean? = null,
     isDownloaded: Boolean = false,
     isDownloading: Boolean = false,
     showRemoveOnly: Boolean = false,
     onClick: () -> Unit,
+    onToggleFavorite: (() -> Unit)? = null,
     onToggleSave: (() -> Unit)? = null,
     onDownload: (() -> Unit)? = null
 ) {
@@ -1019,6 +1084,7 @@ private fun TrackListRow(
         modifier = Modifier.clickable(onClick = onClick),
         cornerRadius = 14.dp,
         glowMultiplier = 0.55f,
+        goldAccentBorder = isFavorite,
         contentPadding = 10.dp
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1035,6 +1101,15 @@ private fun TrackListRow(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
+                if (healthStatus != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(if (healthStatus) tokens.statusReady else MaterialTheme.colorScheme.error)
+                    )
+                }
             }
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1054,12 +1129,29 @@ private fun TrackListRow(
                         accentColor = badgeColor
                     )
                     Text(
-                        text = track.subtitle,
+                        text = when (healthStatus) {
+                            true -> "Онлайн • ${track.subtitle}"
+                            false -> "Нет ответа • ${track.subtitle}"
+                            null -> track.subtitle
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (healthStatus == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            if (onToggleFavorite != null) {
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.testTag("fav_worship_${track.id.take(18)}")
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.FavoriteBorder,
+                        contentDescription = if (isFavorite) "Убрать из избранного" else "В избранное",
+                        tint = if (isFavorite) tokens.sacredGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

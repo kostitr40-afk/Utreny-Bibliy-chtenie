@@ -135,10 +135,13 @@ fun MorningHomeScreen(
     onTodayGolden: () -> Unit,
     onSavePrayerText: (String) -> Unit,
     onShare: (String, String) -> Unit,
+    onSharePostcard: (title: String, verseText: String, reference: String, style: com.example.ui.share.VerseCardStyle) -> Unit = { title, text, ref, _ -> onShare(title, "«$text» — $ref") },
     onPlayPauseWorship: () -> Unit,
     onStartWorship: () -> Unit,
     onPlayOfflinePad: () -> Unit,
     onPlayQuickRadio: () -> Unit,
+    onPlayFavoriteRadio: () -> Unit = onPlayQuickRadio,
+    onSetSleepTimer: (Int) -> Unit = {},
     onOpenMusicTab: () -> Unit,
     onOpenAlarmTab: () -> Unit,
     onTestMorningWakeup: () -> Unit,
@@ -176,6 +179,12 @@ fun MorningHomeScreen(
 
     var editingTarget by remember { mutableStateOf<String?>(null) } // "PROMISE", "GOLDEN", "PRAYER"
     var draftText by remember { mutableStateOf("") }
+    var showGuidedMorning by remember { mutableStateOf(false) }
+    var sharePickerData by remember { mutableStateOf<Triple<String, String, String>?>(null) } // (title, verseText, ref)
+    val isEvening = remember(nowMillis / 60_000L) {
+        val hr = java.util.Calendar.getInstance().apply { timeInMillis = nowMillis }.get(java.util.Calendar.HOUR_OF_DAY)
+        hr >= 20 || hr < 4
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -308,6 +317,32 @@ fun MorningHomeScreen(
                                     },
                                     onClick = onOpenAlarmTab
                                 )
+                                Spacer(Modifier.height(6.dp))
+                                com.example.ui.components.SacredCompactButton(
+                                    text = if (s.langCode == "uk") "Почати ранок" else "Начать утро",
+                                    icon = Icons.Default.AutoAwesome,
+                                    style = CompactButtonStyle.PRIMARY,
+                                    visualHeight = 34.dp,
+                                    onClick = { showGuidedMorning = true },
+                                    testTag = "start_guided_morning_button"
+                                )
+                                if (isEvening) {
+                                    Spacer(Modifier.height(4.dp))
+                                    TextButton(
+                                        onClick = {
+                                            onPlayOfflinePad()
+                                            onSetSleepTimer(30)
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                        modifier = Modifier.testTag("evening_calm_button")
+                                    ) {
+                                        Text(
+                                            text = if (s.langCode == "uk") "Тихий вечір • таймер 30 хв" else "Тихий вечер • таймер 30 мин",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = tokens.sacredGold
+                                        )
+                                    }
+                                }
                             }
                             BoxWithConstraints(
                                 modifier = Modifier
@@ -656,9 +691,10 @@ fun MorningHomeScreen(
                             },
                             onShare = {
                                 dailyPromise?.let {
-                                    onShare(
-                                        "Обетование дня (${it.referenceRu})",
-                                        "«${it.textRu}»\n\n${it.reflectionRu}"
+                                    sharePickerData = Triple(
+                                        if (s.langCode == "uk") "Обітниця дня" else "Обетование дня",
+                                        it.textRu,
+                                        it.referenceRu
                                     )
                                 }
                             }
@@ -703,9 +739,10 @@ fun MorningHomeScreen(
                             },
                             onShare = {
                                 goldenVerse?.let {
-                                    onShare(
-                                        "Золотой стих дня (${it.referenceRu})",
-                                        "«${it.textRu}»\n\n${it.themeRu}"
+                                    sharePickerData = Triple(
+                                        if (s.langCode == "uk") "Золотий вірш дня" else "Золотой стих дня",
+                                        it.textRu,
+                                        it.referenceRu
                                     )
                                 }
                             }
@@ -795,6 +832,49 @@ fun MorningHomeScreen(
                     Text(s.cancel)
                 }
             }
+        )
+    }
+
+    if (showGuidedMorning) {
+        val activeVerse = goldenVerse
+        val vTitle = if (s.langCode == "uk") "Крок 2: Слово дня" else "Шаг 2: Слово дня"
+        val vRef = activeVerse?.referenceRu ?: dailyPromise?.referenceRu ?: "Псалом 22"
+        val vText = activeVerse?.textRu ?: dailyPromise?.textRu ?: ""
+        com.example.ui.components.GuidedMorningDialog(
+            verseTitle = vTitle,
+            verseRef = vRef,
+            verseText = vText,
+            prayerText = preferences.morningPrayerText,
+            isAlreadyCompleted = isTodayCompleted,
+            onPlayOfflinePad = onPlayOfflinePad,
+            onPlayFavoriteRadio = onPlayFavoriteRadio,
+            onOpenInBible = {
+                if (activeVerse != null) {
+                    onOpenPassage(activeVerse.bookNumber, activeVerse.chapter, activeVerse.verse)
+                } else if (dailyPromise != null) {
+                    onOpenPassage(dailyPromise.bookNumber, dailyPromise.chapter, dailyPromise.verse)
+                } else {
+                    onResumeLastClosed()
+                }
+            },
+            onCompleteMorning = onToggleTodayComplete,
+            onDismiss = { showGuidedMorning = false }
+        )
+    }
+
+    sharePickerData?.let { (cardTitle, verseText, ref) ->
+        com.example.ui.components.VerseShareStyleDialog(
+            reference = ref,
+            onShareDawnCard = {
+                onSharePostcard(cardTitle, verseText, ref, com.example.ui.share.VerseCardStyle.DAWN)
+            },
+            onShareNightCard = {
+                onSharePostcard(cardTitle, verseText, ref, com.example.ui.share.VerseCardStyle.NIGHT)
+            },
+            onSharePlainText = {
+                onShare("$cardTitle ($ref)", "«$verseText»")
+            },
+            onDismiss = { sharePickerData = null }
         )
     }
 }

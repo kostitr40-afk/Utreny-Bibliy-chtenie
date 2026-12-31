@@ -307,6 +307,13 @@ class MorningBibleViewModel(application: Application) : AndroidViewModel(applica
     private val _downloadingTrackIds = MutableStateFlow<Set<String>>(emptySet())
     val downloadingTrackIds: StateFlow<Set<String>> = _downloadingTrackIds.asStateFlow()
 
+    // Live radio health checker state (stationId -> isReachable)
+    private val _stationHealth = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val stationHealth: StateFlow<Map<String, Boolean>> = _stationHealth.asStateFlow()
+
+    private val _isCheckingStations = MutableStateFlow(false)
+    val isCheckingStations: StateFlow<Boolean> = _isCheckingStations.asStateFlow()
+
     // Feedback / Import / Alarm overlay
     private val _statusMessage = MutableStateFlow<String?>(null)
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
@@ -1165,6 +1172,100 @@ class MorningBibleViewModel(application: Application) : AndroidViewModel(applica
     fun setPassageRange(start: Int, end: Int) { viewModelScope.launch { prefsRepo.setPassageRange(start, end) } }
     fun setMorningPrayerText(text: String) { viewModelScope.launch { prefsRepo.setMorningPrayerText(text) } }
     fun setMorningBlocks(blocks: List<MorningBlockConfig>) { viewModelScope.launch { prefsRepo.setMorningBlocks(blocks) } }
+    fun setBiblePickerGridMode(grid: Boolean) { viewModelScope.launch { prefsRepo.setBiblePickerGridMode(grid) } }
+
+    fun toggleFavoriteStation(stationId: String) {
+        viewModelScope.launch {
+            prefsRepo.toggleFavoriteStation(stationId)
+        }
+    }
+
+    fun playFavoriteOrFirstRadio() {
+        val favIds = preferences.value.favoriteStationIds
+        val saved = savedWorshipTracks.value
+        val presets = WorshipAudioApi.curatedPresets
+        val firstFav = presets.firstOrNull { it.id in favIds }
+            ?: saved.firstOrNull { it.id in favIds }
+            ?: presets.firstOrNull()
+            ?: return
+        val sourceList = if (firstFav in presets) presets else saved
+        val idx = sourceList.indexOfFirst { it.id == firstFav.id }.coerceAtLeast(0)
+        playTrackItem(firstFav, sourceList, idx)
+    }
+
+    fun checkAllCuratedStations() {
+        if (_isCheckingStations.value) return
+        val isUk = preferences.value.uiLanguage == "uk"
+        viewModelScope.launch {
+            _isCheckingStations.value = true
+            _stationHealth.value = emptyMap()
+            val results = kotlinx.coroutines.coroutineScope {
+                WorshipAudioApi.curatedPresets.map { preset ->
+                    launch {
+                        val ok = WorshipAudioApi.probeStationHealth(preset.url)
+                        _stationHealth.update { it + (preset.id to ok) }
+                    }
+                }
+            }
+            results.forEach { it.join() }
+            val okCount = _stationHealth.value.values.count { it }
+            val total = WorshipAudioApi.curatedPresets.size
+            _isCheckingStations.value = false
+            _statusMessage.value = if (isUk) {
+                "Перевірено: $okCount із $total станцій зараз онлайн"
+            } else {
+                "Проверено: $okCount из $total станций сейчас онлайн"
+            }
+        }
+    }
+
+    fun exportBackupToUri(uri: Uri) {
+        val isUk = preferences.value.uiLanguage == "uk"
+        viewModelScope.launch {
+            runCatching {
+                val json = com.example.data.backup.LocalBackupManager.exportToJson(repo, prefsRepo)
+                app.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(json.toByteArray(Charsets.UTF_8))
+                } ?: error("Не удалось открыть файл для записи")
+            }.onSuccess {
+                _statusMessage.value = if (isUk) {
+                    "Резервну копію збережено у файл"
+                } else {
+                    "Резервная копия сохранена в файл"
+                }
+            }.onFailure {
+                _statusMessage.value = if (isUk) {
+                    "Не вдалося зберегти копію"
+                } else {
+                    "Не удалось сохранить копию"
+                }
+            }
+        }
+    }
+
+    fun importBackupFromUri(uri: Uri) {
+        val isUk = preferences.value.uiLanguage == "uk"
+        viewModelScope.launch {
+            runCatching {
+                val json = app.contentResolver.openInputStream(uri)?.use { input ->
+                    input.bufferedReader(Charsets.UTF_8).readText()
+                } ?: error("Не удалось прочитать файл")
+                com.example.data.backup.LocalBackupManager.restoreFromJson(json, repo, prefsRepo).getOrThrow()
+            }.onSuccess { summary ->
+                _statusMessage.value = if (isUk) {
+                    "Відновлено: закладок ${summary.bookmarks}, нотаток ${summary.notes}, днів ${summary.checkIns}"
+                } else {
+                    "Восстановлено: закладок ${summary.bookmarks}, заметок ${summary.notes}, дней ${summary.checkIns}"
+                }
+            }.onFailure {
+                _statusMessage.value = if (isUk) {
+                    "Помилка відновлення файлу"
+                } else {
+                    "Ошибка восстановления файла"
+                }
+            }
+        }
+    }
 
     fun shareText(title: String, body: String) {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -1177,6 +1278,24 @@ class MorningBibleViewModel(application: Application) : AndroidViewModel(applica
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         app.startActivity(chooser)
+    }
+
+    fun shareVersePostcard(
+        title: String,
+        verseText: String,
+        reference: String,
+        style: com.example.ui.share.VerseCardStyle
+    ) {
+        val ok = com.example.ui.share.VerseCardRenderer.shareVerseCard(
+            context = app,
+            title = title,
+            verseText = verseText,
+            reference = reference,
+            style = style
+        )
+        if (!ok) {
+            shareText(title, "«$verseText» — $reference")
+        }
     }
 
     private fun resolveFileName(uri: Uri): String? {

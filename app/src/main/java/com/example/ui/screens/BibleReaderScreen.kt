@@ -158,6 +158,7 @@ fun BibleReaderScreen(
     readChaptersSet: Set<Pair<Int, Int>>,
     readCountsByBook: Map<Int, Int>,
     onToggleChapterRead: (bookNumber: Int, chapter: Int) -> Unit,
+    onSetPickerGridMode: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalSacredNeon.current
@@ -940,6 +941,22 @@ fun BibleReaderScreen(
                                     modifier = Modifier.testTag("filter_extra_chip")
                                 )
                             }
+                            item {
+                                FilterChip(
+                                    selected = preferences.biblePickerGridMode,
+                                    onClick = { onSetPickerGridMode(!preferences.biblePickerGridMode) },
+                                    label = {
+                                        Text(
+                                            if (preferences.biblePickerGridMode) {
+                                                if (s.langCode == "uk") "Сітка" else "Сетка"
+                                            } else {
+                                                if (s.langCode == "uk") "Список" else "Список"
+                                            }
+                                        )
+                                    },
+                                    modifier = Modifier.testTag("bible_picker_grid_toggle")
+                                )
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         LazyColumn(
@@ -1030,17 +1047,30 @@ fun BibleReaderScreen(
                                             accent = MaterialTheme.colorScheme.primary
                                         )
                                     }
-                                    items(canonOldBooks.size, key = { "old_${canonOldBooks[it].bookNumber}" }) { idx ->
-                                        val book = canonOldBooks[idx]
-                                        BookPickerRowItem(
-                                            displayIndex = idx + 1,
-                                            book = book,
-                                            loadedMax = loadedBookChapters[book.bookNumber] ?: 0,
-                                            readCountRaw = readCountsByBook[book.bookNumber] ?: 0,
-                                            activeLanguage = activeLanguage,
-                                            isCurrent = book.bookNumber == readerTarget.bookNumber,
-                                            onClick = { bookPickerSelectedBook = book }
-                                        )
+                                    if (preferences.biblePickerGridMode) {
+                                        items(canonOldBooks.chunked(4).size, key = { "old_g_$it" }) { rowIdx ->
+                                            BookPickerGridRow(
+                                                booksRow = canonOldBooks.chunked(4)[rowIdx],
+                                                loadedBookChapters = loadedBookChapters,
+                                                readCountsByBook = readCountsByBook,
+                                                activeLanguage = activeLanguage,
+                                                currentBookNumber = readerTarget.bookNumber,
+                                                onSelectBook = { bookPickerSelectedBook = it }
+                                            )
+                                        }
+                                    } else {
+                                        items(canonOldBooks.size, key = { "old_${canonOldBooks[it].bookNumber}" }) { idx ->
+                                            val book = canonOldBooks[idx]
+                                            BookPickerRowItem(
+                                                displayIndex = idx + 1,
+                                                book = book,
+                                                loadedMax = loadedBookChapters[book.bookNumber] ?: 0,
+                                                readCountRaw = readCountsByBook[book.bookNumber] ?: 0,
+                                                activeLanguage = activeLanguage,
+                                                isCurrent = book.bookNumber == readerTarget.bookNumber,
+                                                onClick = { bookPickerSelectedBook = book }
+                                            )
+                                        }
                                     }
                                 }
                                 if (canonNewBooks.isNotEmpty()) {
@@ -1051,8 +1081,47 @@ fun BibleReaderScreen(
                                             topPadding = 12.dp
                                         )
                                     }
-                                    items(canonNewBooks.size, key = { "new_${canonNewBooks[it].bookNumber}" }) { idx ->
-                                        val book = canonNewBooks[idx]
+                                    if (preferences.biblePickerGridMode) {
+                                        items(canonNewBooks.chunked(4).size, key = { "new_g_$it" }) { rowIdx ->
+                                            BookPickerGridRow(
+                                                booksRow = canonNewBooks.chunked(4)[rowIdx],
+                                                loadedBookChapters = loadedBookChapters,
+                                                readCountsByBook = readCountsByBook,
+                                                activeLanguage = activeLanguage,
+                                                currentBookNumber = readerTarget.bookNumber,
+                                                onSelectBook = { bookPickerSelectedBook = it }
+                                            )
+                                        }
+                                    } else {
+                                        items(canonNewBooks.size, key = { "new_${canonNewBooks[it].bookNumber}" }) { idx ->
+                                            val book = canonNewBooks[idx]
+                                            BookPickerRowItem(
+                                                displayIndex = idx + 1,
+                                                book = book,
+                                                loadedMax = loadedBookChapters[book.bookNumber] ?: 0,
+                                                readCountRaw = readCountsByBook[book.bookNumber] ?: 0,
+                                                activeLanguage = activeLanguage,
+                                                isCurrent = book.bookNumber == readerTarget.bookNumber,
+                                                onClick = { bookPickerSelectedBook = book }
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (preferences.biblePickerGridMode) {
+                                    items(filteredBooks.chunked(4).size, key = { "f_g_$it" }) { rowIdx ->
+                                        BookPickerGridRow(
+                                            booksRow = filteredBooks.chunked(4)[rowIdx],
+                                            loadedBookChapters = loadedBookChapters,
+                                            readCountsByBook = readCountsByBook,
+                                            activeLanguage = activeLanguage,
+                                            currentBookNumber = readerTarget.bookNumber,
+                                            onSelectBook = { bookPickerSelectedBook = it }
+                                        )
+                                    }
+                                } else {
+                                    items(filteredBooks.size, key = { "f_${filteredBooks[it].bookNumber}" }) { idx ->
+                                        val book = filteredBooks[idx]
                                         BookPickerRowItem(
                                             displayIndex = idx + 1,
                                             book = book,
@@ -1063,19 +1132,6 @@ fun BibleReaderScreen(
                                             onClick = { bookPickerSelectedBook = book }
                                         )
                                     }
-                                }
-                            } else {
-                                items(filteredBooks.size, key = { "f_${filteredBooks[it].bookNumber}" }) { idx ->
-                                    val book = filteredBooks[idx]
-                                    BookPickerRowItem(
-                                        displayIndex = idx + 1,
-                                        book = book,
-                                        loadedMax = loadedBookChapters[book.bookNumber] ?: 0,
-                                        readCountRaw = readCountsByBook[book.bookNumber] ?: 0,
-                                        activeLanguage = activeLanguage,
-                                        isCurrent = book.bookNumber == readerTarget.bookNumber,
-                                        onClick = { bookPickerSelectedBook = book }
-                                    )
                                 }
                             }
                         }
@@ -1746,3 +1802,77 @@ private fun BookPickerRowItem(
     }
 }
 
+@Composable
+private fun BookPickerGridRow(
+    booksRow: List<BibleBookEntity>,
+    loadedBookChapters: Map<Int, Int>,
+    readCountsByBook: Map<Int, Int>,
+    activeLanguage: String,
+    currentBookNumber: Int,
+    onSelectBook: (BibleBookEntity) -> Unit
+) {
+    val tokens = LocalSacredNeon.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        for (i in 0 until 4) {
+            val book = booksRow.getOrNull(i)
+            if (book == null) {
+                Spacer(Modifier.weight(1f))
+            } else {
+                val isCurrent = book.bookNumber == currentBookNumber
+                val fullName = EthiopianCanonCatalog.displayName(book.bookNumber, activeLanguage, book.nameRu)
+                val shortLabel = fullName.replace(Regex("^(Евангелие от |Євангеліє від |Книга )"), "")
+                    .take(5)
+                    .trim()
+                    .ifBlank { book.code.take(4) }
+                val readCount = readCountsByBook[book.bookNumber] ?: 0
+                val loaded = (loadedBookChapters[book.bookNumber] ?: 0) > 0
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onSelectBook(book) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = when {
+                        isCurrent -> MaterialTheme.colorScheme.primaryContainer
+                        else -> MaterialTheme.colorScheme.surfaceContainer
+                    },
+                    border = BorderStroke(
+                        width = if (isCurrent) 1.4.dp else 0.8.dp,
+                        color = if (isCurrent) tokens.sacredGold else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                    )
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = shortLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = if (loaded || !book.isExtendedCanon) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (readCount > 0) {
+                                Spacer(Modifier.height(2.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(5.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(tokens.statusReady)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

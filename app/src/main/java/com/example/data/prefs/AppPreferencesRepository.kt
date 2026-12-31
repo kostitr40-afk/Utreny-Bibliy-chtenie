@@ -30,6 +30,7 @@ class AppPreferencesRepository(private val context: Context) {
         val BIBLE_LINE_HEIGHT = floatPreferencesKey("bible_line_height")
         val BIBLE_HORIZONTAL_PADDING = floatPreferencesKey("bible_horizontal_padding")
         val BIBLE_READING_MODE = stringPreferencesKey("bible_reading_mode")
+        val BIBLE_PICKER_GRID_MODE = stringPreferencesKey("bible_picker_grid_mode")
         val PASSAGE_START_VERSE = intPreferencesKey("passage_start_verse")
         val PASSAGE_END_VERSE = intPreferencesKey("passage_end_verse")
         val ACTIVE_TRANSLATION_ID = stringPreferencesKey("active_translation_id")
@@ -69,6 +70,7 @@ class AppPreferencesRepository(private val context: Context) {
         val WORSHIP_VOLUME = floatPreferencesKey("worship_volume")
         val FADE_IN_SECONDS = intPreferencesKey("fade_in_seconds")
         val SLEEP_TIMER_MINUTES = intPreferencesKey("sleep_timer_minutes")
+        val FAVORITE_STATION_IDS = stringPreferencesKey("favorite_station_ids")
 
         // Morning blocks
         val MORNING_PRAYER_TEXT = stringPreferencesKey("morning_prayer_text")
@@ -127,6 +129,7 @@ class AppPreferencesRepository(private val context: Context) {
             bibleLineHeightMultiplier = (p[Keys.BIBLE_LINE_HEIGHT] ?: defaultPrefs.bibleLineHeightMultiplier).coerceIn(1.2f, 2.3f),
             bibleHorizontalPaddingDp = (p[Keys.BIBLE_HORIZONTAL_PADDING] ?: defaultPrefs.bibleHorizontalPaddingDp).coerceIn(8f, 36f),
             bibleReadingMode = readingMode,
+            biblePickerGridMode = p[Keys.BIBLE_PICKER_GRID_MODE] != "0",
             passageStartVerse = p[Keys.PASSAGE_START_VERSE] ?: defaultPrefs.passageStartVerse,
             passageEndVerse = p[Keys.PASSAGE_END_VERSE] ?: defaultPrefs.passageEndVerse,
             activeTranslationId = p[Keys.ACTIVE_TRANSLATION_ID] ?: defaultPrefs.activeTranslationId,
@@ -164,6 +167,12 @@ class AppPreferencesRepository(private val context: Context) {
             worshipVolume = (p[Keys.WORSHIP_VOLUME] ?: defaultPrefs.worshipVolume).coerceIn(0f, 1f),
             fadeInSeconds = (p[Keys.FADE_IN_SECONDS] ?: defaultPrefs.fadeInSeconds).coerceIn(0, 180),
             sleepTimerMinutes = p[Keys.SLEEP_TIMER_MINUTES] ?: 0,
+            favoriteStationIds = p[Keys.FAVORITE_STATION_IDS]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.toSet()
+                ?: emptySet(),
             devotionDate = p[Keys.DEVOTION_DATE] ?: "",
             promiseOffset = p[Keys.PROMISE_OFFSET] ?: 0,
             goldenOffset = p[Keys.GOLDEN_OFFSET] ?: 0,
@@ -309,6 +318,31 @@ class AppPreferencesRepository(private val context: Context) {
 
     suspend fun setSleepTimerMinutes(minutes: Int) {
         context.morningBibleDataStore.edit { it[Keys.SLEEP_TIMER_MINUTES] = minutes.coerceAtLeast(0) }
+    }
+
+    suspend fun setBiblePickerGridMode(grid: Boolean) {
+        context.morningBibleDataStore.edit { it[Keys.BIBLE_PICKER_GRID_MODE] = if (grid) "1" else "0" }
+    }
+
+    suspend fun toggleFavoriteStation(stationId: String) {
+        val clean = stationId.trim()
+        if (clean.isEmpty()) return
+        context.morningBibleDataStore.edit { p ->
+            val set = p[Keys.FAVORITE_STATION_IDS]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.toMutableSet()
+                ?: mutableSetOf()
+            if (!set.add(clean)) set.remove(clean)
+            p[Keys.FAVORITE_STATION_IDS] = set.joinToString(",")
+        }
+    }
+
+    suspend fun setFavoriteStationIds(ids: Set<String>) {
+        context.morningBibleDataStore.edit { p ->
+            p[Keys.FAVORITE_STATION_IDS] = ids.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(",")
+        }
     }
 
     suspend fun setMorningPrayerText(text: String) {

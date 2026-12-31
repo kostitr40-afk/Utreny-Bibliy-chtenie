@@ -18,6 +18,17 @@ jobs:
         with:
           fetch-depth: 2
 
+      - name: Read version from app/build.gradle.kts
+        id: ver
+        run: |
+          VERSION_NAME=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep -m1 'versionCode' app/build.gradle.kts | grep -oE '[0-9]+')
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "apk=MorningBible-v${VERSION_NAME}.apk" >> "$GITHUB_OUTPUT"
+          echo "webzip=MorningBible-iPhone-Web-v${VERSION_NAME}.zip" >> "$GITHUB_OUTPUT"
+          echo "Detected version: v${VERSION_NAME} (code ${VERSION_CODE})"
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -71,11 +82,15 @@ jobs:
           fi
           sha256sum debug.keystore
 
+      - name: Run automated robot & unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace --no-configuration-cache
+
       - name: Build Universal Debug APK (Android 7.0+ / 32-bit & 64-bit)
         run: ./gradlew :app:assembleDebug --stacktrace --no-configuration-cache
 
-      - name: Prepare, sign (v1+v2+v3) & verify MorningBible.apk
+      - name: Prepare, sign (v1+v2+v3) & verify versioned APK
         run: |
+          APK_NAME="${{ steps.ver.outputs.apk }}"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" "$ANDROID_SDK_ROOT/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n1)
           ZIPALIGN=$(find "$ANDROID_HOME/build-tools" "$ANDROID_SDK_ROOT/build-tools" -name zipalign 2>/dev/null | sort -V | tail -n1)
           cp app/build/outputs/apk/debug/app-debug.apk MorningBible-raw.apk
@@ -90,84 +105,114 @@ jobs:
             --v2-signing-enabled true \
             --v3-signing-enabled true \
             --v4-signing-enabled false \
-            --out MorningBible.apk \
+            --out "$APK_NAME" \
             MorningBible-aligned.apk
           rm -f MorningBible-raw.apk MorningBible-aligned.apk
-          "$APKSIGNER" verify --min-sdk-version 21 --verbose --print-certs MorningBible.apk
-          "$ZIPALIGN" -c -P 16 4 MorningBible.apk
+          "$APKSIGNER" verify --min-sdk-version 21 --verbose --print-certs "$APK_NAME"
+          "$ZIPALIGN" -c -P 16 4 "$APK_NAME"
 
       - name: Prepare iPhone Web App ZIP (with full RU/UK offline Bibles)
         run: |
+          ZIP_NAME="${{ steps.ver.outputs.webzip }}"
           mkdir -p web/data
           gunzip -c app/src/main/assets/bible_ru_full.tsv.gz > web/data/bible_ru_full.tsv
           gunzip -c app/src/main/assets/bible_uk_full.tsv.gz > web/data/bible_uk_full.tsv
-          (cd web && zip -r ../MorningBible-iPhone-Web.zip .)
+          (cd web && zip -r "../$ZIP_NAME" .)
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MorningBible-APK
-          path: MorningBible.apk
+          name: MorningBible-v${{ steps.ver.outputs.name }}-APK
+          path: ${{ steps.ver.outputs.apk }}
           retention-days: 90
 
       - name: Upload iPhone Web artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MorningBible-iPhone-Web
-          path: MorningBible-iPhone-Web.zip
+          name: MorningBible-v${{ steps.ver.outputs.name }}-iPhone-Web
+          path: ${{ steps.ver.outputs.webzip }}
           retention-days: 90
 
-      - name: Preserve previous release as beta1 (for rollback, runs once)
+      - name: Archive previous latest release as v2.0 (permanent backup for rollback)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view beta1 >/dev/null 2>&1; then
-            echo "Release beta1 already exists — keeping it untouched."
+          if gh release view v2.0 >/dev/null 2>&1; then
+            echo "Release v2.0 already archived — keeping it untouched."
           elif gh release view latest >/dev/null 2>&1; then
             mkdir -p prev-release
             gh release download latest --dir prev-release --clobber || true
-            if [ -f prev-release/MorningBible.apk ]; then
-              # Find the previous commit tag target (parent commit if available, else current HEAD)
+            OLD_APK=""
+            if [ -f prev-release/MorningBible-v2.0.apk ]; then
+              OLD_APK="prev-release/MorningBible-v2.0.apk"
+            elif [ -f prev-release/MorningBible.apk ]; then
+              cp prev-release/MorningBible.apk prev-release/MorningBible-v2.0.apk
+              OLD_APK="prev-release/MorningBible-v2.0.apk"
+            fi
+            if [ -n "$OLD_APK" ]; then
               TARGET_REF=$(git rev-parse HEAD~1 2>/dev/null || git rev-parse HEAD)
-              gh release create beta1 prev-release/* \
+              ASSETS=("$OLD_APK")
+              [ -f prev-release/MorningBible-iPhone-Web.zip ] && ASSETS+=("prev-release/MorningBible-iPhone-Web.zip")
+              gh release create v2.0 "${ASSETS[@]}" \
                 --target "$TARGET_REF" \
-                --title "Библия утром — beta1 (резервная копия для отката)" \
-                --notes "Автоматически сохранённая предыдущая версия перед обновлением до v1.8.0 PRO. Скачайте **MorningBible.apk** отсюда, если понадобится откатиться." \
+                --title "Библия утром v2.0 (резервная копия для отката)" \
+                --notes "Постоянно сохранённая версия **v2.0** (файл \`MorningBible-v2.0.apk\`). Не перезаписывается при выходе 3.0 / 3.1." \
                 --prerelease || true
-              echo "Saved previous release as beta1."
+              echo "Archived previous release as v2.0."
             else
-              echo "No MorningBible.apk found in previous latest release — skipping beta1 creation."
+              echo "No previous APK found in latest — skipping v2.0 archive."
             fi
             rm -rf prev-release
           else
-            echo "No previous latest release yet — skipping beta1 backup."
+            echo "No previous latest release yet — skipping v2.0 archive."
           fi
 
-      - name: Publish direct download Release (Android APK + iPhone Web ZIP)
+      - name: Publish versioned Release (v${{ steps.ver.outputs.name }}) & update latest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat <<'EOF' > release_notes.md
-          ### Как установить на Android (очень просто, 3 шага):
-          1. Скачайте **только** файл **`MorningBible.apk`** *(файл `.zip` — только для iPhone, на Android его не открывайте!)*.
-          2. **Samsung и Android 13+**: не запускайте установку прямо из Telegram/браузера — откройте приложение **«Мои файлы» → «Загрузки» → нажмите `MorningBible.apk`**. *(Так установка не зависает!)*
-          3. Если появится предупреждение **«Неизвестный источник»** — нажмите «Настройки» → включите переключатель. Если **Play Защита** спросит про проверку — нажмите **«Подробнее» → «Всё равно установить»**.
-             - *Если раньше уже стояла версия с тем же ключом — новая ставится **прямо поверх без удаления**, все закладки, заметки и будильники сохраняются!*
+          VERSION_NAME="${{ steps.ver.outputs.name }}"
+          VERSION_CODE="${{ steps.ver.outputs.code }}"
+          APK_NAME="${{ steps.ver.outputs.apk }}"
+          ZIP_NAME="${{ steps.ver.outputs.webzip }}"
+          VERSION_TAG="v${VERSION_NAME}"
 
-          ### Что нового в v2.0 (код `18`):
-          - **100% офлайн-основа без лишнего веса**: убраны облачные базы и вход через аккаунт; интернет нужен только для христианского радио и поиска песен.
-          - **Поиск и скачивание песен прославления и поклонения**: можно находить полные треки (Internet Archive), отрывки и радио, сохранять и скачивать прямо в приложение в раздел «Мои песни и радио».
-          - **Эргономичная настройка цветов и тем**: компактная сетка из 2 колонок с мини-превью схем и простой регулировкой свечения.
-          - **Обновлённый главный экран «Утро»**: более спокойный, аккуратный и сбалансированный вид.
+          cat <<EOF > release_notes.md
+          ### Как установить на Android (3 шага):
+          1. Скачайте **только** файл **\`${APK_NAME}\`** *(файл \`.zip\` — только для iPhone!)*.
+          2. **Samsung и Android 13+**: откройте **«Мои файлы» → «Загрузки» → нажмите \`${APK_NAME}\`**.
+          3. При предупреждении «Неизвестный источник» разрешите установку; в Play Защите нажмите **«Подробнее» → «Всё равно установить»**.
+             - *Если хотите вернуться к 2.0 — откройте релиз **\`v2.0\`** и скачайте \`MorningBible-v2.0.apk\`. Перед удалением сохраните резервную копию в Настройках!*
+
+          ### Что нового в v${VERSION_NAME} (код \`${VERSION_CODE}\`):
+          - **Версионированные файлы и вечный откат**: каждый выпуск сохраняется отдельно (\`MorningBible-v3.0.apk\`, потом \`v3.1\`…), а **v2.0** закреплена отдельно.
+          - **Робот-проверяльщик в каждой сборке**: автоматический обход всех 5 вкладок, окон и RU/UK языков перед публикацией APK.
+          - **«Тихое утро» (пошаговый режим)** прямо на главном экране + мягкое вечернее напоминание после 20:00.
+          - **Избранное в радио и песнях** + кнопка **«Проверить станции»** (подсвечивает живые каналы и поднимает их наверх).
+          - **Сквозной мини-плеер** над нижним меню на любой вкладке.
+          - **Открытки со стихом** — «Поделиться» создаёт красивую картинку для отправки в мессенджер.
+          - **Резервная копия в файл (без облака)**: сохранение и восстановление закладок, заметок, серии и планов чтения.
+          - **Удобная сетка книг Библии** (короткие названия Быт/Исх/Пс/Мф/Ин + отметка прогресса).
           EOF
 
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest MorningBible.apk MorningBible-iPhone-Web.zip --clobber
-            gh release edit latest --title "Библия утром v2.0 — Скачать" --notes-file release_notes.md --latest
+          # 1. Save permanent versioned release tag (e.g. v3.0)
+          if gh release view "$VERSION_TAG" >/dev/null 2>&1; then
+            gh release upload "$VERSION_TAG" "$APK_NAME" "$ZIP_NAME" --clobber
+            gh release edit "$VERSION_TAG" --title "Библия утром v${VERSION_NAME} — Скачать" --notes-file release_notes.md --latest
           else
-            gh release create latest MorningBible.apk MorningBible-iPhone-Web.zip \
-              --title "Библия утром v2.0 — Скачать" \
+            gh release create "$VERSION_TAG" "$APK_NAME" "$ZIP_NAME" \
+              --title "Библия утром v${VERSION_NAME} — Скачать" \
               --notes-file release_notes.md \
               --latest
+          fi
+
+          # 2. Also update rolling 'latest' release pointer so old bookmark links still work
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest "$APK_NAME" "$ZIP_NAME" --clobber
+            gh release edit latest --title "Библия утром v${VERSION_NAME} — Скачать" --notes-file release_notes.md
+          else
+            gh release create latest "$APK_NAME" "$ZIP_NAME" \
+              --title "Библия утром v${VERSION_NAME} — Скачать" \
+              --notes-file release_notes.md
           fi
           rm -f release_notes.md

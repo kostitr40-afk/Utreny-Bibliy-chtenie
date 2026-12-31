@@ -102,6 +102,8 @@ fun SettingsScreen(
     onDeleteTranslation: (String) -> Unit,
     onImportBibleUri: (Uri) -> Unit,
     onUpdateMorningBlocks: (List<MorningBlockConfig>) -> Unit,
+    onExportBackupUri: (Uri) -> Unit = {},
+    onImportBackupUri: (Uri) -> Unit = {},
     onResetSettings: () -> Unit,
     onRequestExit: () -> Unit,
     modifier: Modifier = Modifier
@@ -115,6 +117,14 @@ fun SettingsScreen(
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> if (uri != null) onImportBibleUri(uri) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> if (uri != null) onExportBackupUri(uri) }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onImportBackupUri(uri) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -584,6 +594,51 @@ fun SettingsScreen(
                     if (idx < preferences.morningBlocks.lastIndex) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                     }
+                }
+            }
+        }
+
+        item(key = "local_backup_card") {
+            SacredNeonCard(goldAccentBorder = true) {
+                Text(
+                    text = if (s.langCode == "uk") "Резервна копія (без хмари)" else "Резервная копия (без облака)",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = tokens.sacredGold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (s.langCode == "uk") {
+                        "Збережіть закладки, нотатки, серію, плани читання, будильники й обране радіо в один файл — зручно перед оновленням чи зміною телефона."
+                    } else {
+                        "Сохраните закладки, заметки, серию, планы чтения, будильники и избранное радио в один файл — удобно перед обновлением или сменой телефона."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SacredCompactButton(
+                        text = if (s.langCode == "uk") "Зберегти файл" else "Сохранить файл",
+                        icon = Icons.Default.UploadFile,
+                        style = CompactButtonStyle.PRIMARY,
+                        fullWidthPill = true,
+                        visualHeight = 35.dp,
+                        onClick = { exportBackupLauncher.launch("morning_bible_backup.json") },
+                        testTag = "backup_export_button",
+                        modifier = Modifier.weight(1f)
+                    )
+                    SacredCompactButton(
+                        text = if (s.langCode == "uk") "Відновити" else "Восстановить",
+                        style = CompactButtonStyle.OUTLINED,
+                        fullWidthPill = true,
+                        visualHeight = 35.dp,
+                        onClick = { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
+                        testTag = "backup_import_button",
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }

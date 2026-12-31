@@ -114,6 +114,8 @@ fun MorningBibleRoot(viewModel: MorningBibleViewModel) {
     val localFolderTracks by viewModel.localFolderTracks.collectAsStateWithLifecycle()
     val savedWorshipTracks by viewModel.savedWorshipTracks.collectAsStateWithLifecycle()
     val downloadingTrackIds by viewModel.downloadingTrackIds.collectAsStateWithLifecycle()
+    val stationHealth by viewModel.stationHealth.collectAsStateWithLifecycle()
+    val isCheckingStations by viewModel.isCheckingStations.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val alarmOverlayLabel by viewModel.alarmOverlayLabel.collectAsStateWithLifecycle()
     val ttsState by viewModel.ttsState.collectAsStateWithLifecycle()
@@ -169,10 +171,19 @@ fun MorningBibleRoot(viewModel: MorningBibleViewModel) {
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
                         if (!useRail) {
-                            NavigationBar(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                windowInsets = WindowInsets.navigationBars
-                            ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                if (tab != AppTab.MUSIC && (playerState.isPlaying || playerState.isBuffering)) {
+                                    com.example.ui.components.GlobalMiniPlayerBar(
+                                        playerState = playerState,
+                                        onOpenMusicTab = { viewModel.selectTab(AppTab.MUSIC) },
+                                        onTogglePlayPause = viewModel::togglePlayPause,
+                                        onStop = viewModel::stopMusic
+                                    )
+                                }
+                                NavigationBar(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    windowInsets = WindowInsets.navigationBars
+                                ) {
                                 AppTab.entries.forEach { item ->
                                     val selected = tab == item
                                     val tabLabel = localizedTabLabel(item, appStrings)
@@ -202,6 +213,7 @@ fun MorningBibleRoot(viewModel: MorningBibleViewModel) {
                                             indicatorColor = MaterialTheme.colorScheme.primaryContainer
                                         )
                                     )
+                                }
                                 }
                             }
                         }
@@ -268,10 +280,13 @@ fun MorningBibleRoot(viewModel: MorningBibleViewModel) {
                                 onNextGolden = viewModel::nextGolden,
                                 onTodayGolden = viewModel::todayGolden,
                                 onShare = viewModel::shareText,
+                                onSharePostcard = viewModel::shareVersePostcard,
                                 onPlayPauseWorship = viewModel::togglePlayPause,
                                 onStartWorship = { viewModel.playCurrentConfiguredWorship(useAlarmFade = false) },
                                 onPlayOfflinePad = viewModel::playInstantOfflinePad,
                                 onPlayQuickRadio = viewModel::playQuickRadioPreset,
+                                onPlayFavoriteRadio = viewModel::playFavoriteOrFirstRadio,
+                                onSetSleepTimer = viewModel::setSleepTimerMinutes,
                                 onOpenMusicTab = { viewModel.selectTab(AppTab.MUSIC) },
                                 onOpenAlarmTab = { viewModel.selectTab(AppTab.ALARM) },
                                 onTestMorningWakeup = {
@@ -292,6 +307,7 @@ fun MorningBibleRoot(viewModel: MorningBibleViewModel) {
                                 readChaptersSet = readChaptersSet,
                                 readCountsByBook = readCountsByBook,
                                 onToggleChapterRead = viewModel::toggleChapterRead,
+                                onSetPickerGridMode = viewModel::setBiblePickerGridMode,
                                 activeLanguage = activeLanguage,
                                 translations = translations,
                                 bookmarks = bookmarks,
@@ -337,6 +353,9 @@ fun MorningBibleRoot(viewModel: MorningBibleViewModel) {
                                 localFolderTracks = localFolderTracks,
                                 savedTracks = savedWorshipTracks,
                                 downloadingTrackIds = downloadingTrackIds,
+                                favoriteStationIds = prefs.favoriteStationIds,
+                                stationHealth = stationHealth,
+                                isCheckingStations = isCheckingStations,
                                 onSetMusicMode = viewModel::setMusicMode,
                                 onLocalAudioPicked = viewModel::onLocalAudioPicked,
                                 onLocalFolderPicked = viewModel::onLocalFolderPicked,
@@ -344,6 +363,8 @@ fun MorningBibleRoot(viewModel: MorningBibleViewModel) {
                                 onSearchWorship = viewModel::searchAndOptionallyPlayWorship,
                                 onPlayTrackItem = viewModel::playTrackItem,
                                 onToggleSaveTrack = viewModel::toggleSaveWorshipTrack,
+                                onToggleFavoriteStation = viewModel::toggleFavoriteStation,
+                                onCheckStations = viewModel::checkAllCuratedStations,
                                 onDownloadTrack = viewModel::downloadWorshipTrack,
                                 onRemoveSavedTrack = viewModel::removeSavedWorshipTrack,
                                 onPlayConfigured = viewModel::playCurrentConfiguredWorship,
@@ -383,6 +404,8 @@ fun MorningBibleRoot(viewModel: MorningBibleViewModel) {
                                 onDeleteTranslation = viewModel::deleteTranslation,
                                 onImportBibleUri = viewModel::importBibleFile,
                                 onUpdateMorningBlocks = viewModel::setMorningBlocks,
+                                onExportBackupUri = viewModel::exportBackupToUri,
+                                onImportBackupUri = viewModel::importBackupFromUri,
                                 onResetSettings = viewModel::resetSettings,
                                 onRequestExit = { showExitDialog = true },
                                 modifier = contentModifier

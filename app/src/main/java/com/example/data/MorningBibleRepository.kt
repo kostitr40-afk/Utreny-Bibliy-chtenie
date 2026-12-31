@@ -201,4 +201,12 @@ class MorningBibleRepository(private val dao: BibleDao) {
             )
         )
     }
+
+    suspend fun restoreBookmark(bookmark: BookmarkEntity) {
+        dao.insertBookmark(bookmark)
+    }
+
+    suspend fun restorePlanProgress(progress: com.example.data.db.ReadingPlanProgressEntity) {
+        dao.upsertPlanProgress(progress)
+    }
 }
