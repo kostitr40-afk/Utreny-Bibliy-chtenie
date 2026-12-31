@@ -18,10 +18,10 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
       - name: Set up Android SDK
@@ -31,8 +31,12 @@ jobs:
 
       - name: Ensure Android SDK 37 is installed
         run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" || sdkmanager "platforms;android-37" "build-tools;37.0.0" || true
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" \
+            || sdkmanager "platforms;android-37" "build-tools;37.0.0" \
+            || echo "Warning: SDK 37 package name fallback — installed platforms:"
+          ls -la "$SDK_ROOT/platforms" || true
 
       - name: Cache Gradle packages
         uses: gradle/actions/setup-gradle@v4
