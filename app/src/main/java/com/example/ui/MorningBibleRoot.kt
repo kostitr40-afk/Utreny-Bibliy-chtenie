@@ -189,9 +189,11 @@ fun MorningBibleRoot(viewModel: MorningBibleViewModel) {
                                         label = {
                                             Text(
                                                 text = tabLabel,
-                                                fontSize = 10.5.sp,
+                                                fontSize = 10.sp,
+                                                letterSpacing = (-0.2).sp,
                                                 maxLines = 1,
-                                                softWrap = false
+                                                softWrap = false,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                             )
                                         },
                                         colors = NavigationBarItemDefaults.colors(

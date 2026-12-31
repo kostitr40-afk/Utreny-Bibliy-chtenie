@@ -109,9 +109,9 @@ fun MorningStreakCalendarCard(
     SacredNeonCard(
         modifier = modifier,
         goldAccentBorder = todayFeast.isMajorFeast || todayFeast.isNewYear || isTodayCompleted,
-        ornateCorners = true
+        ornateCorners = false
     ) {
-        // Compact Feast Header + Mini Streak Pills on one tight layout
+        // Compact Feast Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -123,7 +123,7 @@ fun MorningStreakCalendarCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
                         .background(
                             (if (todayFeast.isMajorFeast || todayFeast.isNewYear) tokens.sacredGold else MaterialTheme.colorScheme.primary)
@@ -136,12 +136,12 @@ fun MorningStreakCalendarCard(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = todayFeast.localizedTitle(isUk),
                             tint = tokens.sacredGold,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                     } else {
                         SmallCrossGlyph(
                             color = if (todayFeast.isMajorFeast) tokens.sacredGold else MaterialTheme.colorScheme.primary,
-                            size = 13.dp
+                            size = 12.dp
                         )
                     }
                 }
@@ -152,16 +152,22 @@ fun MorningStreakCalendarCard(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontFamily = LoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            lineHeight = 18.sp
+                            fontSize = 13.sp,
+                            lineHeight = 17.sp
                         ),
                         color = if (todayFeast.isMajorFeast || todayFeast.isNewYear) tokens.sacredGold else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = todayFeast.localizedSubtitle(isUk),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.5.sp,
+                            lineHeight = 14.sp
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -194,21 +200,28 @@ fun MorningStreakCalendarCard(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = LoraFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            lineHeight = 19.sp
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
                         ),
                         color = if (tokens.isDark) tokens.sacredGold else MaterialTheme.colorScheme.onSurface
                     )
                     if (localizedInstruction.isNotBlank()) {
                         Text(
                             text = localizedInstruction,
-                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (localizedVerseRef.isNotBlank()) {
                         Text(
                             text = (if (isUk) "Слово на свято: " else "Слово на праздник: ") + localizedVerseRef,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -268,7 +281,7 @@ fun MorningStreakCalendarCard(
                 ) {
                     Text(
                         text = day.dayLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                         color = if (day.isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 1,
@@ -277,7 +290,7 @@ fun MorningStreakCalendarCard(
                     Spacer(Modifier.height(4.dp))
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .background(dotBg)
                             .border(
@@ -292,14 +305,14 @@ fun MorningStreakCalendarCard(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = s.checkInDone,
                                 tint = contrastColorOn(tokens.sacredGold),
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         } else {
                             Text(
                                 text = day.dayOfMonth.toString(),
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = JetBrainsMonoFontFamily,
-                                    fontSize = 13.sp,
+                                    fontSize = 12.5.sp,
                                     fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Medium
                                 ),
                                 color = if (day.isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
@@ -333,10 +346,10 @@ fun MorningStreakCalendarCard(
             SacredCompactButton(
                 text = if (isTodayCompleted) s.checkInDone else s.checkInPending,
                 icon = Icons.Default.Check,
-                style = if (isTodayCompleted) CompactButtonStyle.PRIMARY else CompactButtonStyle.PRIMARY,
+                style = CompactButtonStyle.PRIMARY,
                 accentColor = buttonContainer,
                 fullWidthPill = true,
-                visualHeight = 36.dp,
+                visualHeight = 34.dp,
                 onClick = onToggleTodayComplete,
                 testTag = "morning_checkin_toggle_button",
                 modifier = Modifier
@@ -347,7 +360,7 @@ fun MorningStreakCalendarCard(
                 text = s.calendarLabel,
                 icon = Icons.Default.CalendarMonth,
                 style = CompactButtonStyle.OUTLINED,
-                visualHeight = 36.dp,
+                visualHeight = 34.dp,
                 onClick = { showCalendarDialog = true },
                 testTag = "calendar_dialog_button"
             )
@@ -379,24 +392,26 @@ private fun StreakStatChip(
         border = BorderStroke(1.dp, accent.copy(alpha = 0.25f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(5.dp))
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(4.dp))
             Text(
                 text = "$label:",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                softWrap = false
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(3.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = JetBrainsMonoFontFamily,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 ),
                 color = accent,

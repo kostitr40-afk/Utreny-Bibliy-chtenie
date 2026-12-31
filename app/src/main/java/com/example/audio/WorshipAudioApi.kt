@@ -56,7 +56,7 @@ object WorshipAudioApi {
         WorshipTrackItem(
             id = "preset_vera",
             title = "Радио ВЕРА",
-            subtitle = "RU • Православное радио: тихая музыка и слово",
+            subtitle = "RU • Тихая музыка и слово • HTTPS",
             url = "https://radiovera.hostingradio.ru:8007/radiovera_128",
             sourceType = "РАДИО",
             isLiveStream = true
@@ -64,15 +64,31 @@ object WorshipAudioApi {
         WorshipTrackItem(
             id = "preset_radiomv_worship",
             title = "RadioMV — Прославление",
-            subtitle = "RU • Христианская музыка и поклонение",
-            url = "https://ice.radiomv.co:8440/russian.mp3",
+            subtitle = "RU/UK • Христианская музыка 24/7",
+            url = "https://stream.radiomv.com/slavic-music/stream.mp3",
+            sourceType = "ХВАЛА",
+            isLiveStream = true
+        ),
+        WorshipTrackItem(
+            id = "preset_ruworship_piano",
+            title = "Piano Worship — Тихое пиано",
+            subtitle = "Инструментал • Для молитвы и покоя",
+            url = "https://s.ruworship.ru:4045/stream",
+            sourceType = "ПИАНО",
+            isLiveStream = true
+        ),
+        WorshipTrackItem(
+            id = "preset_ruworship_psalm",
+            title = "RuWorship — Псалмы",
+            subtitle = "RU • Поклонение и псалмы 24/7",
+            url = "https://s.ruworship.ru:8035/radio",
             sourceType = "ХВАЛА",
             isLiveStream = true
         ),
         WorshipTrackItem(
             id = "preset_svitle_uk",
             title = "Світле Радіо «Еммануїл»",
-            subtitle = "UK • Християнське радіо: мир, музика і Слово",
+            subtitle = "UK • Мир, музика і Слово (HLS)",
             url = "https://online.svitle.org/hls/svitle/default.m3u8",
             sourceType = "РАДІО",
             isLiveStream = true
@@ -80,25 +96,17 @@ object WorshipAudioApi {
         WorshipTrackItem(
             id = "preset_radiom_uk",
             title = "Радіо М",
-            subtitle = "UK • Християнське радіо для всієї родини",
+            subtitle = "UK • Християнське радіо для родини",
             url = "https://live.radiom.ua/stream_mp3",
             sourceType = "РАДІО",
             isLiveStream = true
         ),
         WorshipTrackItem(
-            id = "preset_radonezh",
-            title = "Радио «Радонеж»",
-            subtitle = "RU • Духовные беседы и песнопения",
-            url = "http://icecast.radonezh.cdnvideo.ru:8000/rad",
-            sourceType = "РАДИО",
-            isLiveStream = true
-        ),
-        WorshipTrackItem(
-            id = "preset_grad_petrov",
-            title = "Радио «Град Петров»",
-            subtitle = "RU • Христианское радио • Санкт-Петербург",
-            url = "https://stream.grad-petrov.ru:8094/aac",
-            sourceType = "РАДИО",
+            id = "preset_hope_uk",
+            title = "Голос Надії",
+            subtitle = "UK/RU • Християнське радіо • HTTPS",
+            url = "https://stream.hope.ua/golos/128",
+            sourceType = "РАДІО",
             isLiveStream = true
         ),
         WorshipTrackItem(
@@ -106,14 +114,6 @@ object WorshipAudioApi {
             title = "Радіо Світанок",
             subtitle = "UK • Ранкова християнська музика",
             url = "https://online.radiosvitanok.org.ua/live",
-            sourceType = "РАДІО",
-            isLiveStream = true
-        ),
-        WorshipTrackItem(
-            id = "preset_hope_uk",
-            title = "Голос Надії",
-            subtitle = "UK/RU • Християнське радіо",
-            url = "http://stream.hope.ua:7777/golos/128",
             sourceType = "РАДІО",
             isLiveStream = true
         ),
@@ -126,11 +126,35 @@ object WorshipAudioApi {
             isLiveStream = true
         ),
         WorshipTrackItem(
-            id = "preset_golos_mira",
-            title = "Голос Мира",
-            subtitle = "RU/UK • Христианское радио",
-            url = "https://sv5.golosmira.com/radio/8020/rgm.mp3",
+            id = "preset_radioslovo_instr",
+            title = "Открытое Слово — Инструментал",
+            subtitle = "Спокойная музыка без слов",
+            url = "https://rt.radioslovo.net:4275/stream",
+            sourceType = "ПИАНО",
+            isLiveStream = true
+        ),
+        WorshipTrackItem(
+            id = "preset_radonezh",
+            title = "Радио «Радонеж»",
+            subtitle = "RU • Беседы и песнопения • HTTPS",
+            url = "https://icecast-radonezh.cdnvideo.ru/rad128",
             sourceType = "РАДИО",
+            isLiveStream = true
+        ),
+        WorshipTrackItem(
+            id = "preset_grad_petrov",
+            title = "Радио «Град Петров»",
+            subtitle = "RU • Санкт-Петербург • AAC+",
+            url = "https://stream.grad-petrov.ru:8094/aac",
+            sourceType = "РАДИО",
+            isLiveStream = true
+        ),
+        WorshipTrackItem(
+            id = "preset_slovo_blagodati",
+            title = "Слово Благодати",
+            subtitle = "RU • Пение и чтение Писания",
+            url = "https://c13.radioboss.fm:18516/stream",
+            sourceType = "СЛОВО",
             isLiveStream = true
         ),
         WorshipTrackItem(
@@ -142,10 +166,10 @@ object WorshipAudioApi {
             isLiveStream = true
         ),
         WorshipTrackItem(
-            id = "preset_segenswelle_ru",
-            title = "Библия онлайн (RU)",
-            subtitle = "RU • Непрерывное чтение Писания",
-            url = "http://segenswelle.de:8000/bibellesung-ru",
+            id = "preset_radiomv_ot",
+            title = "RadioMV — Ветхий Завет",
+            subtitle = "RU • Аудиочтение Ветхого Завета 24/7",
+            url = "https://ice.radiomv.co:8440/russian_old_testament.mp3",
             sourceType = "СЛОВО",
             isLiveStream = true
         )
@@ -392,12 +416,16 @@ object WorshipAudioApi {
                             val arr = JSONArray(resp.body?.string().orEmpty())
                             for (i in 0 until arr.length()) {
                                 val st = arr.getJSONObject(i)
-                                val streamUrl = st.optString("url_resolved", "").ifBlank { st.optString("url", "") }
+                                val streamUrl = st.optString("url_resolved", "").ifBlank { st.optString("url", "") }.trim()
+                                val lowerUrl = streamUrl.substringBefore('?').lowercase()
+                                val unsupportedExt = lowerUrl.endsWith(".pls") || lowerUrl.endsWith(".asx") ||
+                                    lowerUrl.endsWith(".wma") || lowerUrl.endsWith(".asf") || lowerUrl.endsWith(".m3u")
                                 val name = st.optString("name", "").trim()
                                 val country = st.optString("country", "").trim()
                                 val stLang = st.optString("language", "").trim()
                                 val tags = st.optString("tags", "").take(38)
-                                if (streamUrl.startsWith("http") && name.isNotBlank()) {
+                                val lastCheckOk = st.optInt("lastcheckok", 1) == 1
+                                if (streamUrl.startsWith("http") && !unsupportedExt && lastCheckOk && name.isNotBlank()) {
                                     found.add(
                                         WorshipTrackItem(
                                             id = "radio_${st.optString("stationuuid", i.toString())}",
@@ -423,7 +451,7 @@ object WorshipAudioApi {
             }
             if (found.size >= 8) break
         }
-        return found
+        return found.sortedByDescending { it.url.startsWith("https://", ignoreCase = true) }
     }
 
     /**

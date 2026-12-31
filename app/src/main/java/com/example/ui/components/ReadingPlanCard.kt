@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.db.ReadingPlanProgressEntity
@@ -92,7 +93,7 @@ fun ReadingPlanCard(
     SacredNeonCard(
         modifier = modifier.fillMaxWidth(),
         goldAccentBorder = true,
-        ornateCorners = true
+        ornateCorners = false
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -107,21 +108,29 @@ fun ReadingPlanCard(
                     imageVector = Icons.Default.CalendarToday,
                     contentDescription = null,
                     tint = tokens.sacredGold,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = activePlan.title(uiLang),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp
+                        ),
                         color = tokens.sacredGold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${s.planDay} $currentDayNumber ${s.planOf} ${activePlan.totalDays} • ${completedSet.size}/${activePlan.totalDays} ${s.planDaysUnit}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -129,7 +138,11 @@ fun ReadingPlanCard(
                 onClick = { showPickerDialog = true },
                 modifier = Modifier.testTag("reading_plan_change_button")
             ) {
-                Text(if (activeProgress == null) s.planChoose else s.planChange, maxLines = 1)
+                Text(
+                    text = if (activeProgress == null) s.planChoose else s.planChange,
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelMedium
+                )
             }
         }
 
@@ -188,6 +201,7 @@ fun ReadingPlanCard(
                 style = CompactButtonStyle.PRIMARY,
                 enabled = firstPassage != null,
                 fullWidthPill = true,
+                visualHeight = 34.dp,
                 onClick = {
                     if (firstPassage != null) {
                         onOpenPassage(firstPassage.bookNumber, firstPassage.startChapter)
@@ -202,6 +216,7 @@ fun ReadingPlanCard(
                 style = if (isDayDone) CompactButtonStyle.TONAL else CompactButtonStyle.OUTLINED,
                 accentColor = if (isDayDone) tokens.statusReady else null,
                 fullWidthPill = true,
+                visualHeight = 34.dp,
                 onClick = {
                     onToggleDayComplete(activePlan.id, currentDayNumber, activePlan.totalDays)
                 },

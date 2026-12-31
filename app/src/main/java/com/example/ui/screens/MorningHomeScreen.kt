@@ -157,13 +157,18 @@ fun MorningHomeScreen(
     }
     val dateString = remember(s.langCode, nowMillis / 60_000L) {
         val loc = Locale.forLanguageTag(s.langCode)
-        val rawWeekday = SimpleDateFormat("EE", loc).format(Date(nowMillis))
-            .replace(".", "")
-            .trim()
-            .take(2)
-            .replaceFirstChar { it.uppercaseChar() }
-        val dayMonth = SimpleDateFormat("d MMMM", loc).format(Date(nowMillis))
-        "$rawWeekday, $dayMonth"
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = nowMillis }
+        val dayShort = when (cal.get(java.util.Calendar.DAY_OF_WEEK)) {
+            java.util.Calendar.MONDAY -> "Пн"
+            java.util.Calendar.TUESDAY -> "Вт"
+            java.util.Calendar.WEDNESDAY -> "Ср"
+            java.util.Calendar.THURSDAY -> "Чт"
+            java.util.Calendar.FRIDAY -> "Пт"
+            java.util.Calendar.SATURDAY -> "Сб"
+            else -> if (s.langCode == "uk") "Нд" else "Вс"
+        }
+        val dayMonthNum = SimpleDateFormat("dd.MM", loc).format(Date(nowMillis))
+        "$dayShort, $dayMonthNum"
     }
     val clockString = remember(nowMillis / 60_000L) {
         SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(nowMillis))
@@ -222,28 +227,29 @@ fun MorningHomeScreen(
                         .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        // Top bar: Day badge + Live clock + subtle Exit button
+                        // Top bar: Day badge + Live clock + compact date (Чт, 31.12) + subtle Exit
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             SacredPillBadge(
-                                text = "${s.heroDayPrefix} $dayOfYear / 366",
+                                text = "$dayOfYear/366",
                                 accentColor = tokens.sacredGold
                             )
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text(
-                                text = clockString,
-                                style = MaterialTheme.typography.titleMedium.copy(
+                                text = "$clockString • $dateString",
+                                style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = JetBrainsMonoFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.5.sp
+                                    fontSize = 12.5.sp
                                 ),
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
-                            Spacer(Modifier.weight(1f))
                             IconButton(
                                 onClick = onRequestExit,
                                 modifier = Modifier.testTag("home_exit_app_button")
@@ -251,45 +257,34 @@ fun MorningHomeScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                                     contentDescription = s.exitApp,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                                    modifier = Modifier.size(19.dp)
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(2.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 4.dp)
+                                    .weight(1.22f)
+                                    .padding(end = 8.dp)
                             ) {
                                 Text(
                                     text = s.heroGreeting,
                                     style = MaterialTheme.typography.headlineSmall.copy(
                                         fontFamily = LoraFontFamily,
-                                        fontSize = 21.sp,
-                                        lineHeight = 27.sp,
+                                        fontSize = 18.5.sp,
+                                        lineHeight = 23.sp,
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(Modifier.height(5.dp))
-                                Text(
-                                    text = dateString,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 13.5.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
+                                    maxLines = 3
                                 )
                                 if (todayFeast.isNewYear || todayFeast.isMajorFeast) {
-                                    Spacer(Modifier.height(7.dp))
+                                    Spacer(Modifier.height(6.dp))
                                     SacredPillBadge(
                                         text = if (todayFeast.isNewYear) {
                                             "✦ ${todayFeast.localizedTitle(s.langCode == "uk")}"
@@ -299,31 +294,31 @@ fun MorningHomeScreen(
                                         accentColor = tokens.sacredGold
                                     )
                                 }
+                                Spacer(Modifier.height(2.dp))
+                                SurfaceBadgeButton(
+                                    icon = Icons.Default.Alarm,
+                                    text = if (nextAlarm != null) {
+                                        "%02d:%02d • %s".format(
+                                            nextAlarm.hour,
+                                            nextAlarm.minute,
+                                            AlarmScheduler.formatDaysMask(nextAlarm.daysMask)
+                                        )
+                                    } else {
+                                        s.setupAlarm
+                                    },
+                                    onClick = onOpenAlarmTab
+                                )
                             }
                             BoxWithConstraints(
                                 modifier = Modifier
-                                    .weight(1.05f)
-                                    .padding(end = 10.dp),
+                                    .weight(0.88f)
+                                    .padding(end = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                val emblemSize = (maxWidth - 4.dp).coerceIn(116.dp, 152.dp)
+                                val emblemSize = (maxWidth - 2.dp).coerceIn(96.dp, 132.dp)
                                 ChristianDawnCrossArt(size = emblemSize, animate = true)
                             }
                         }
-                        Spacer(Modifier.height(6.dp))
-                        SurfaceBadgeButton(
-                            icon = Icons.Default.Alarm,
-                            text = if (nextAlarm != null) {
-                                "%02d:%02d • %s".format(
-                                    nextAlarm.hour,
-                                    nextAlarm.minute,
-                                    AlarmScheduler.formatDaysMask(nextAlarm.daysMask)
-                                )
-                            } else {
-                                s.setupAlarm
-                            },
-                            onClick = onOpenAlarmTab
-                        )
                     }
                 }
             }
@@ -364,11 +359,12 @@ fun MorningHomeScreen(
                 SacredNeonCard(
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 96.dp)
+                        .defaultMinSize(minHeight = 90.dp)
                         .testTag("resume_last_closed_button")
                         .clickable { onResumeLastClosed() },
-                    cornerRadius = 18.dp,
-                    glowMultiplier = 0.7f,
+                    cornerRadius = 16.dp,
+                    contentPadding = 12.dp,
+                    glowMultiplier = 0.65f,
                     goldAccentBorder = false
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -376,73 +372,82 @@ fun MorningHomeScreen(
                             imageVector = Icons.AutoMirrored.Filled.MenuBook,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(5.dp))
                         Text(
                             text = s.resumeLastClosed,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
                             color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 2
                         )
                     }
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(
                         text = preferences.lastClosedPosition.bookName,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        maxLines = 1,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = "${s.chapterWord} ${preferences.lastClosedPosition.chapter}, ${s.verseWord} ${preferences.lastClosedPosition.verse}",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 2
                     )
                 }
 
                 SacredNeonCard(
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 96.dp)
+                        .defaultMinSize(minHeight = 90.dp)
                         .testTag("open_previous_position_button")
                         .clickable { onOpenPrevious() },
-                    cornerRadius = 18.dp,
-                    glowMultiplier = 0.65f
+                    cornerRadius = 16.dp,
+                    contentPadding = 12.dp,
+                    glowMultiplier = 0.6f
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.History,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(5.dp))
                         Text(
                             text = s.previousPlace,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
                             color = MaterialTheme.colorScheme.secondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 2
                         )
                     }
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(
                         text = preferences.previousOpenedPosition.bookName,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        maxLines = 1,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = "${s.chapterWord} ${preferences.previousOpenedPosition.chapter}, ${s.verseWord} ${preferences.previousOpenedPosition.verse}",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 2
                     )
                 }
             }
@@ -480,7 +485,10 @@ fun MorningHomeScreen(
                     ) {
                         Text(
                             text = if (playerState.currentUri.isNotBlank()) playerState.currentTitle else s.musicDefaultTitle,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
                             maxLines = 2
                         )
                         Text(
@@ -491,7 +499,7 @@ fun MorningHomeScreen(
                                 playerState.isPlaying -> "${s.worshipPlayingStatus} • ${(playerState.volume * 100).toInt()}%"
                                 else -> s.musicDefaultHint
                             },
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2
                         )
@@ -599,11 +607,11 @@ fun MorningHomeScreen(
                             }
                             Text(
                                 text = preferences.morningPrayerText,
-                                style = MaterialTheme.typography.headlineSmall.copy(
+                                style = MaterialTheme.typography.bodyLarge.copy(
                                     fontFamily = LoraFontFamily,
                                     fontStyle = FontStyle.Italic,
-                                    fontSize = 16.5.sp,
-                                    lineHeight = 25.sp
+                                    fontSize = 15.5.sp,
+                                    lineHeight = 23.sp
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -841,18 +849,21 @@ private fun DevotionalVerseCard(
         Spacer(Modifier.height(10.dp))
         Text(
             text = "«$verseText»",
-            style = MaterialTheme.typography.headlineSmall.copy(
+            style = MaterialTheme.typography.bodyLarge.copy(
                 fontFamily = LoraFontFamily,
-                fontSize = 19.sp,
-                lineHeight = 27.sp
+                fontSize = 16.5.sp,
+                lineHeight = 24.sp
             ),
             color = MaterialTheme.colorScheme.onSurface
         )
         if (subText.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = subText,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -868,7 +879,7 @@ private fun DevotionalVerseCard(
             AnimatedVisibility(visible = expanded) {
                 Text(
                     text = commentary,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 18.sp),
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -876,7 +887,7 @@ private fun DevotionalVerseCard(
         AnimatedVisibility(visible = noteText.isNotBlank()) {
             Box(
                 modifier = Modifier
-                    .padding(top = 10.dp)
+                    .padding(top = 8.dp)
                     .fillMaxWidth()
                     .background(
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -886,12 +897,15 @@ private fun DevotionalVerseCard(
             ) {
                 Text(
                     text = "${LocalAppStrings.current.noteLabel}: $noteText",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.5.sp,
+                        fontStyle = FontStyle.Italic
+                    ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -902,9 +916,10 @@ private fun DevotionalVerseCard(
                 icon = Icons.AutoMirrored.Filled.MenuBook,
                 style = CompactButtonStyle.TONAL,
                 accentColor = badgeColor,
-                visualHeight = 32.dp,
+                visualHeight = 31.dp,
                 onClick = onOpenInBible,
-                testTag = "${testTagPrefix}_open_bible_btn"
+                testTag = "${testTagPrefix}_open_bible_btn",
+                modifier = Modifier.weight(1f, fill = false)
             )
             Row {
                 IconButton(

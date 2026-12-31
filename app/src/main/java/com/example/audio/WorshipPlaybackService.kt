@@ -15,6 +15,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -68,21 +69,21 @@ class WorshipPlaybackService : MediaSessionService() {
         super.onCreate()
         ensureNotificationChannel()
 
-        // Fast-start buffer so live Christian radio begins playing quickly even on simple mobile networks
+        // Resilient buffer for live Christian radio streams over mobile networks
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                1_500,  // minBufferMs
-                15_000, // maxBufferMs
-                800,    // bufferForPlaybackMs (fast start!)
-                1_500   // bufferForPlaybackAfterRebufferMs
+                2_500,  // minBufferMs
+                20_000, // maxBufferMs
+                1_200,  // bufferForPlaybackMs
+                2_500   // bufferForPlaybackAfterRebufferMs
             )
             .build()
 
         val httpDataSourceFactory = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(10_000)
-            .setReadTimeoutMs(15_000)
-            .setUserAgent("Mozilla/5.0 (Linux; Android 13) MorningBible/1.4")
+            .setConnectTimeoutMs(12_000)
+            .setReadTimeoutMs(18_000)
+            .setUserAgent("Mozilla/5.0 (Linux; Android 13) MorningBible/2.0")
 
         val dataSourceFactory = DefaultDataSource.Factory(this, httpDataSourceFactory)
 
@@ -130,7 +131,7 @@ class WorshipPlaybackService : MediaSessionService() {
                         it.copy(
                             fallbackActivated = true,
                             errorMessage = if (failedIsOnline) {
-                                "Радио не ответило — включён резервный трек"
+                                "«${lastAttemptedTitle.ifBlank { "Радио" }}» не ответило — включён резервный трек"
                             } else {
                                 "Не удалось открыть файл — включён резервный трек"
                             },
@@ -157,7 +158,7 @@ class WorshipPlaybackService : MediaSessionService() {
                             it.copy(
                                 fallbackActivated = true,
                                 errorMessage = if (failedIsOnline) {
-                                    "Радио не ответило — включён тихий фон (офлайн)"
+                                    "«${lastAttemptedTitle.ifBlank { "Радио" }}» не ответило — включён тихий фон. Попробуйте другую станцию."
                                 } else {
                                     "Не удалось открыть источник — включён тихий фон"
                                 },
@@ -405,13 +406,20 @@ class WorshipPlaybackService : MediaSessionService() {
     private fun playUriInternal(uri: String, title: String, fadeInSeconds: Int) {
         val exo = player ?: return
         val isOnline = uri.startsWith("http", ignoreCase = true)
+        val cleanPath = uri.substringBefore('?').lowercase()
+        val mimeType = when {
+            cleanPath.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
+            cleanPath.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+            else -> null
+        }
         exo.repeatMode = if (isOnline) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
-        val mediaItem = MediaItem.Builder()
+        val mediaItemBuilder = MediaItem.Builder()
             .setUri(uri.toUri())
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-            .build()
-
-        exo.setMediaItem(mediaItem)
+        if (mimeType != null) {
+            mediaItemBuilder.setMimeType(mimeType)
+        }
+        exo.setMediaItem(mediaItemBuilder.build())
         exo.prepare()
         startFadeIn(fadeInSeconds)
         exo.play()
