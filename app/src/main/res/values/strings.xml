@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">Твоё утро с Библией</string>
+    <string name="notification_channel_alarm">Утреннее расписание</string>
+    <string name="notification_channel_alarm_desc">Полноэкранный запуск утренней молитвы и чтения Писания</string>
+    <string name="notification_channel_music">Музыка прославления</string>
+    <string name="notification_channel_music_desc">Фоновое воспроизведение музыки прославления с нарастанием громкости</string>
+    <string name="alarm_notification_title">Время утренней молитвы</string>
+    <string name="alarm_notification_body">Коснитесь, чтобы открыть Писание и прославление</string>
+    <string name="share_promise_prefix">Обетование дня</string>
+    <string name="share_golden_prefix">Золотой стих дня</string>
+    <string name="tab_morning">Утро</string>
+    <string name="tab_bible">Библия</string>
+    <string name="tab_music">Музыка</string>
+    <string name="tab_alarm">Будильник</string>
+    <string name="tab_settings">Настройки</string>
+    <string name="cd_app_logo">Символ приложения Твоё утро с Библией</string>
+    <string name="cd_play_pause">Воспроизвести или поставить на паузу</string>
+    <string name="cd_next_track">Следующий трек</string>
+    <string name="cd_prev_track">Предыдущий трек</string>
+    <string name="cd_share">Поделиться</string>
+    <string name="cd_bookmark">Закладка</string>
+    <string name="cd_note">Личная заметка</string>
+    <string name="cd_search">Поиск по Библии</string>
+    <string name="cd_settings">Настройки чтения</string>
+    <string name="cd_add_alarm">Добавить расписание</string>
+    <string name="cd_delete_alarm">Удалить расписание</string>
+    <string name="cd_move_up">Переместить выше</string>
+    <string name="cd_move_down">Переместить ниже</string>
+    <string name="widget_daily_verse_desc">Офлайн-виджет со стихом дня (Твоё утро с Библией)</string>
+</resources>

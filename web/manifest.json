@@ -1,0 +1,20 @@
+{
+  "name": "Твоё утро с Библией",
+  "short_name": "Твоё утро с Библией",
+  "description": "Бесплатная офлайн-Библия (RU и UK), утренняя молитва, тихий фон и христианское радио для iPhone.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0D071B",
+  "theme_color": "#0D071B",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

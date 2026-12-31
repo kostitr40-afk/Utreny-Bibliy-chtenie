@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Твоё утро с Библией" />
+  <meta name="theme-color" content="#0D071B" />
+  <title>Твоё утро с Библией</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="theme-dark">
+  <div id="app" class="app-shell">
+
+    <!-- ===== TAB: MORNING ===== -->
+    <main id="view-morning" class="view active" aria-label="Утро">
+      <section class="hero-card">
+        <div class="hero-top">
+          <div>
+            <span id="hero-day-badge" class="pill gold">День 1 / 366</span>
+            <h1 id="hero-greeting" class="hero-title">Слава Богу<br/>за новое утро</h1>
+            <p id="hero-date" class="muted"></p>
+          </div>
+          <img src="./icon.svg" alt="Твоё утро с Библией" class="hero-icon" />
+        </div>
+        <div class="hero-actions">
+          <button id="btn-home-continue" class="btn primary full" type="button">
+            📖 <span data-i18n="continueReading">Продолжить чтение</span>
+          </button>
+          <div class="row-gap">
+            <button id="btn-home-pad" class="btn soft flex-1" type="button">
+              🎵 <span data-i18n="offlinePadShort">Тихий фон</span>
+            </button>
+            <button id="btn-home-radio" class="btn soft flex-1" type="button">
+              📻 <span data-i18n="radioShort">Радио</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card gold-border">
+        <div class="card-head">
+          <h2 id="prayer-title" class="gold-text" data-i18n="prayerTitle">Утренняя молитва</h2>
+          <button id="btn-speak-prayer" class="icon-pill" type="button" aria-label="Слушать">
+            🔊 <span data-i18n="listen">Слушать</span>
+          </button>
+        </div>
+        <p id="prayer-text" class="scripture-italic"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 data-i18n="promiseTitle">Обетование дня</h2>
+          <span id="promise-ref" class="pill"></span>
+        </div>
+        <p id="promise-text" class="scripture-quote"></p>
+        <p id="promise-sub" class="muted small"></p>
+        <div class="card-actions">
+          <button id="btn-promise-open" class="btn tonal" type="button">📖 <span data-i18n="openInBible">В Библии</span></button>
+          <button id="btn-promise-listen" class="btn soft" type="button">🔊 <span data-i18n="listen">Слушать</span></button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="iphoneTipTitle">Как добавить иконку на iPhone</h2>
+        <p class="muted small" data-i18n="iphoneTipBody">
+          Откройте эту страницу в Safari → нажмите кнопку «Поделиться» (квадрат со стрелкой вверх) → «На экран «Домой»». Приложение будет открываться как обычное и читать Библию без интернета.
+        </p>
+      </section>
+    </main>
+
+    <!-- ===== TAB: BIBLE ===== -->
+    <main id="view-bible" class="view" aria-label="Библия">
+      <header class="bible-header">
+        <button id="btn-pick-book" class="book-banner" type="button">
+          <span class="book-banner-icon">📖</span>
+          <span class="book-banner-text">
+            <strong id="reader-book-title">Псалтирь • Глава 22</strong>
+            <small id="reader-book-meta" class="muted">RU • 78 книг • Выбрать книгу</small>
+          </span>
+          <span class="book-banner-chevron">▾</span>
+        </button>
+
+        <div class="reader-toolbar">
+          <button id="btn-reader-listen" class="tool-btn" type="button">
+            <span>🔊</span>
+            <small data-i18n="listen">Слушать</small>
+          </button>
+          <button id="btn-reader-search" class="tool-btn" type="button">
+            <span>🔎</span>
+            <small data-i18n="search">Поиск</small>
+          </button>
+          <button id="btn-reader-bookmarks" class="tool-btn" type="button">
+            <span>🔖</span>
+            <small data-i18n="bookmarks">Закладки</small>
+          </button>
+          <button id="btn-reader-font" class="tool-btn" type="button">
+            <span>Аа</span>
+            <small data-i18n="font">Шрифт</small>
+          </button>
+        </div>
+      </header>
+
+      <div id="bible-load-banner" class="card gold-border hidden">
+        <strong id="bible-load-title" data-i18n="loadingBible">Загрузка полной Библии...</strong>
+        <p id="bible-load-desc" class="muted small"></p>
+        <div id="bible-file-fallback" class="hidden">
+          <p class="muted small" data-i18n="localFileHint">
+            Если вы открыли этот файл прямо с телефона, выберите файл Библии (.tsv) из этой же папки один раз — он сохранится в памяти Safari навсегда:
+          </p>
+          <label class="btn primary full file-label">
+            📂 <span data-i18n="chooseBibleFile">Выбрать файл Библии (.tsv)</span>
+            <input id="input-bible-file" type="file" accept=".tsv,.txt,.gz" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div id="chapter-chips" class="chapter-chips"></div>
+
+      <section id="bible-verses-container" class="verses-container"></section>
+
+      <div class="chapter-nav">
+        <button id="btn-prev-chapter" class="btn soft flex-1" type="button">← <span data-i18n="prevChapter">Пред.</span></button>
+        <button id="btn-mark-read" class="btn tonal" type="button">✓ <span data-i18n="readDoneShort">Прочитано</span></button>
+        <button id="btn-next-chapter" class="btn soft flex-1" type="button"><span data-i18n="nextChapter">След.</span> →</button>
+      </div>
+    </main>
+
+    <!-- ===== TAB: MUSIC ===== -->
+    <main id="view-music" class="view" aria-label="Музыка">
+      <h1 class="page-title" data-i18n="tabMusic">Музыка</h1>
+
+      <section class="card gold-border player-hero">
+        <button id="btn-music-main-play" class="big-play" type="button" aria-label="Воспроизвести или пауза">▶</button>
+        <h2 id="music-now-title" class="center-text" data-i18n="musicDefaultTitle">Музыка прославления</h2>
+        <p id="music-now-sub" class="muted center-text" data-i18n="musicDefaultHint">Нажмите, чтобы включить</p>
+
+        <div id="music-error-box" class="warn-box hidden">
+          <p id="music-error-text"></p>
+          <button id="btn-music-retry" class="btn soft" type="button">🔄 <span data-i18n="retry">Попробовать снова</span></button>
+        </div>
+
+        <div class="quick-three">
+          <button id="btn-quick-pad" class="quick-btn" type="button">
+            <span>🎵</span>
+            <small data-i18n="offlinePadShort">Тихий фон</small>
+          </button>
+          <button id="btn-quick-radio" class="quick-btn" type="button">
+            <span>📻</span>
+            <small data-i18n="radioShort">Радио</small>
+          </button>
+          <label class="quick-btn file-quick">
+            <span>📂</span>
+            <small data-i18n="ownMusicShort">Свои песни</small>
+            <input id="input-local-audio" type="file" accept="audio/*" hidden />
+          </label>
+        </div>
+
+        <div class="volume-row">
+          <span>🔊</span>
+          <input id="music-volume" type="range" min="0" max="100" value="75" aria-label="Громкость" />
+          <span id="music-volume-val" class="small">75%</span>
+        </div>
+
+        <button id="btn-music-stop" class="btn soft full" type="button">⏹ <span data-i18n="stop">Остановить</span></button>
+      </section>
+
+      <section class="card">
+        <h2 class="gold-text" data-i18n="radioHeader">Христианское радио (нужен интернет)</h2>
+        <p class="muted small" data-i18n="radioHttpsHint">
+          Первые три станции лучше всего работают на iPhone через интернет. «Тихий фон» работает всегда — даже без интернета.
+        </p>
+        <div id="radio-list" class="list-stack"></div>
+      </section>
+    </main>
+
+    <!-- ===== TAB: SETTINGS ===== -->
+    <main id="view-settings" class="view" aria-label="Настройки">
+      <h1 class="page-title" data-i18n="tabSettings">Настройки</h1>
+
+      <section class="card gold-border">
+        <h2 class="gold-text" data-i18n="langTitle">Язык меню и Библии</h2>
+        <div class="segmented">
+          <button id="btn-lang-ru" class="seg-btn active" type="button">Русский (78 книг)</button>
+          <button id="btn-lang-uk" class="seg-btn" type="button">Українська (66 книг)</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="themeTitle">Тема оформления</h2>
+        <div class="segmented">
+          <button id="btn-theme-dark" class="seg-btn active" type="button" data-i18n="themeDark">Тёмная</button>
+          <button id="btn-theme-light" class="seg-btn" type="button" data-i18n="themeLight">Светлая</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="bibleStatusTitle">Полные офлайн-Библии</h2>
+        <p id="settings-bible-status" class="muted small"></p>
+        <label class="btn soft full file-label">
+          📂 <span data-i18n="chooseBibleFile">Загрузить файл Библии (.tsv)</span>
+          <input id="input-bible-file-settings" type="file" accept=".tsv,.txt,.gz" hidden />
+        </label>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="iphoneTipTitle">Как поставить на экран iPhone</h2>
+        <ol class="steps-list">
+          <li data-i18n="step1">Откройте эту страницу в браузере <strong>Safari</strong>.</li>
+          <li data-i18n="step2">Нажмите <strong>«Поделиться»</strong> (квадрат со стрелкой вверх внизу экрана).</li>
+          <li data-i18n="step3">Выберите <strong>«На экран «Домой»»</strong> → <strong>«Добавить»</strong>.</li>
+        </ol>
+      </section>
+
+      <p class="muted small center-text">Твоё утро с Библией • Веб-версия для iPhone 1.2 • Бесплатно и офлайн</p>
+    </main>
+
+    <!-- ===== BOTTOM NAV ===== -->
+    <nav class="bottom-nav" aria-label="Навигация">
+      <button class="nav-btn active" data-tab="morning" type="button">
+        <span>☀️</span>
+        <small data-i18n="tabMorning">Утро</small>
+      </button>
+      <button class="nav-btn" data-tab="bible" type="button">
+        <span>📖</span>
+        <small data-i18n="tabBible">Библия</small>
+      </button>
+      <button class="nav-btn" data-tab="music" type="button">
+        <span>🎵</span>
+        <small data-i18n="tabMusic">Музыка</small>
+      </button>
+      <button class="nav-btn" data-tab="settings" type="button">
+        <span>⚙️</span>
+        <small data-i18n="tabSettings">Ещё</small>
+      </button>
+    </nav>
+
+    <!-- ===== MODAL: BOOK & CHAPTER PICKER ===== -->
+    <div id="modal-books" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <button id="btn-books-back" class="icon-btn hidden" type="button">←</button>
+          <h2 id="modal-books-title" data-i18n="booksTitle">Книги Библии</h2>
+          <button id="btn-books-close" class="icon-btn" type="button">✕</button>
+        </div>
+        <div id="books-filter-wrap">
+          <input id="input-book-filter" class="input" type="search" placeholder="Найти книгу..." />
+          <div class="segmented small-seg">
+            <button class="seg-btn active" data-testament="ALL" type="button" data-i18n="allBooks">Все</button>
+            <button class="seg-btn" data-testament="OLD" type="button" data-i18n="oldTest">Ветхий</button>
+            <button class="seg-btn" data-testament="NEW" type="button" data-i18n="newTest">Новый</button>
+          </div>
+          <div id="books-list" class="modal-list"></div>
+        </div>
+        <div id="chapters-grid" class="chapters-grid hidden"></div>
+      </div>
+    </div>
+
+    <!-- ===== MODAL: SEARCH ===== -->
+    <div id="modal-search" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h2 data-i18n="searchTitle">Поиск по Библии</h2>
+          <button id="btn-search-close" class="icon-btn" type="button">✕</button>
+        </div>
+        <input id="input-verse-search" class="input" type="search" placeholder="Например: свет, Пастырь, утро..." />
+        <div id="search-results" class="modal-list"></div>
+      </div>
+    </div>
+
+    <!-- ===== MODAL: BOOKMARKS ===== -->
+    <div id="modal-bookmarks" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h2 data-i18n="bookmarks">Закладки</h2>
+          <button id="btn-bookmarks-close" class="icon-btn" type="button">✕</button>
+        </div>
+        <div id="bookmarks-list" class="modal-list"></div>
+      </div>
+    </div>
+
+    <!-- ===== MODAL: FONT SETTINGS ===== -->
+    <div id="modal-font" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet compact">
+        <div class="modal-head">
+          <h2 data-i18n="fontSettingsTitle">Удобство чтения</h2>
+          <button id="btn-font-close" class="icon-btn" type="button">✕</button>
+        </div>
+        <div class="segmented">
+          <button id="btn-font-serif" class="seg-btn active" type="button" data-i18n="fontBook">Книжный</button>
+          <button id="btn-font-sans" class="seg-btn" type="button" data-i18n="fontSimple">Простой</button>
+        </div>
+        <div class="slider-block">
+          <div class="row-between">
+            <span data-i18n="textSize">Размер текста</span>
+            <strong id="font-size-val">20</strong>
+          </div>
+          <input id="input-font-size" type="range" min="15" max="32" value="20" />
+        </div>
+        <div class="slider-block">
+          <div class="row-between">
+            <span data-i18n="lineHeight">Расстояние между строками</span>
+            <strong id="line-height-val">1.6</strong>
+          </div>
+          <input id="input-line-height" type="range" min="13" max="22" value="16" />
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <audio id="audio-player" preload="none" playsinline></audio>
+  <script src="./app.js"></script>
+</body>
+</html>
