@@ -1,8 +1,6 @@
 name: Deploy iPhone Web App (GitHub Pages)
 
 on:
-  push:
-    branches: [ main, master ]
   workflow_dispatch:
 
 permissions:

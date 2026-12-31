@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -263,7 +264,7 @@ fun MorningHomeScreen(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .padding(end = 10.dp)
+                                    .padding(end = 4.dp)
                             ) {
                                 Text(
                                     text = s.heroGreeting,
@@ -299,11 +300,14 @@ fun MorningHomeScreen(
                                     )
                                 }
                             }
-                            Box(
-                                modifier = Modifier.padding(end = 2.dp),
-                                contentAlignment = Alignment.CenterEnd
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .weight(1.05f)
+                                    .padding(end = 10.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                ChristianDawnCrossArt(size = 104.dp, animate = true)
+                                val emblemSize = (maxWidth - 4.dp).coerceIn(116.dp, 152.dp)
+                                ChristianDawnCrossArt(size = emblemSize, animate = true)
                             }
                         }
                         Spacer(Modifier.height(6.dp))
